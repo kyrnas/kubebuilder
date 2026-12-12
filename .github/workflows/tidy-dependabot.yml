@@ -1,0 +1,50 @@
+name: Dependabot External Plugin Sample go.mod Tidy
+
+on:
+  pull_request:
+    paths:
+      - "go.mod"
+      - "go.sum"
+
+permissions:
+  contents: read
+
+jobs:
+  tidy:
+    if: |
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'dependabot/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@c856a59e64afce91ad470510f7b8fcd85f59371e # v3.4.0
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }} # THIS NEEDS TO BE SET UP IN THE REPO SECRETS
+          private-key: ${{ secrets.APP_PRIVATE_KEY }} # THIS NEEDS TO BE SET UP IN THE REPO SECRETS
+
+      - name: Checkout PR branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: true
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Run external-plugin-gomod
+        run: make external-plugin-gomod
+
+      - name: Commit and push changes
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git config user.name "${{ steps.app-token.outputs.app-slug }}[bot]" # this must not be set to `dependabot[bot]` to avoid infinite looping this action
+            git config user.email "${{ steps.app-token.outputs.app-slug }}[bot]@https://github.com"
+            git commit -am "chore: run make external-plugin-gomod"
+            git push
+          fi
