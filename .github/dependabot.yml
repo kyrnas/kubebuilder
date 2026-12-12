@@ -20,9 +20,18 @@ updates:
     labels:
       - "ok-to-test"
 
-  # Maintain dependencies for go
+  # Maintain shared Go dependencies in Kubebuilder and the external plugin sample
   - package-ecosystem: "gomod"
-    directory: "/"
+    directories:
+      - "/"
+      - "/docs/book/src/simple-external-plugin-tutorial/testdata/sampleexternalplugin/v1"
+    groups:
+      shared-go-dependencies:
+        patterns:
+          - "*"
+        group-by: dependency-name
+    allow:
+      - dependency-type: "all"
     schedule:
       interval: "daily"
     cooldown:
